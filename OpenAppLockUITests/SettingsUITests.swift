@@ -21,7 +21,67 @@ final class SettingsUITests: XCTestCase {
         // `.tap()` lands on the element's center (over the label) and doesn't
         // reliably flip a SwiftUI switch — tap the control itself.
         toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
-        XCTAssertEqual(toggle.value as? String, "1", "Tapping should turn it on")
+
+        // The first enable presents the one-time warning; confirming turns it on.
+        app.element("uninstallProtectionWarningConfirmButton").waitToAppear().tap()
+        XCTAssertEqual(
+            app.switches["uninstallProtectionToggle"].waitToAppear().value as? String, "1",
+            "Confirming the warning should turn it on"
+        )
+    }
+
+    func testUninstallProtectionWarningCancelKeepsItOff() throws {
+        let app = XCUIApplication.launchOpenAppLock()
+        app.goToSettingsTab()
+
+        let toggle = app.switches["uninstallProtectionToggle"].waitToAppear()
+        XCTAssertEqual(toggle.value as? String, "0", "Uninstall Protection should default off")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+
+        app.element("uninstallProtectionWarningCancelButton").waitToAppear().tap()
+        XCTAssertEqual(
+            app.switches["uninstallProtectionToggle"].waitToAppear().value as? String, "0",
+            "Cancelling the warning must leave the setting off"
+        )
+
+        // Cancel doesn't acknowledge the warning: the next enable re-shows it.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertTrue(
+            app.element("uninstallProtectionWarningConfirmButton").waitToAppear().exists,
+            "Cancelling must not suppress the warning on the next enable"
+        )
+    }
+
+    func testUninstallProtectionWarningShowsOnlyOnFirstEnable() throws {
+        let app = XCUIApplication.launchOpenAppLock()
+        app.goToSettingsTab()
+
+        // First enable: the warning appears; confirming turns it on.
+        let toggle = app.switches["uninstallProtectionToggle"].waitToAppear()
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        app.element("uninstallProtectionWarningConfirmButton").waitToAppear().tap()
+        XCTAssertEqual(
+            app.switches["uninstallProtectionToggle"].waitToAppear().value as? String, "1",
+            "Confirming the warning should turn it on"
+        )
+
+        // Off, then back on: acknowledged, so the toggle flips directly with no alert.
+        app.switches["uninstallProtectionToggle"].waitToAppear()
+            .coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(
+            app.switches["uninstallProtectionToggle"].waitToAppear().value as? String, "0",
+            "Second tap should turn it off"
+        )
+        app.switches["uninstallProtectionToggle"].waitToAppear()
+            .coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertFalse(
+            app.element("uninstallProtectionWarningConfirmButton").waitForExistence(timeout: 2),
+            "Re-enabling after acknowledgment must not re-show the warning"
+        )
+        XCTAssertEqual(
+            app.switches["uninstallProtectionToggle"].waitToAppear().value as? String, "1",
+            "Re-enabling after acknowledgment should turn it on directly"
+        )
     }
 
     func testUninstallProtectionLockedDuringHardSession() throws {

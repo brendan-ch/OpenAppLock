@@ -2075,7 +2075,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Can’t be changed while a locked rule is actively blocking."
+            "value" : "No apps on this device can be deleted until the block ends — this setting can’t be changed while a locked rule is actively blocking."
           }
         }
       }
@@ -2097,7 +2097,51 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If a blocking rule has “Lock changes while blocking” turned on, no apps can be deleted."
+            "value" : "While a rule with “Lock changes while blocking” is actively blocking, no apps on this device can be deleted — including apps that aren’t in any rule."
+          }
+        }
+      }
+    },
+    "settings.uninstallProtectionWarningCancelAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "settings.uninstallProtectionWarningConfirmAction" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn On"
+          }
+        }
+      }
+    },
+    "settings.uninstallProtectionWarningMessage" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While a rule with “Lock changes while blocking” is actively blocking, no apps on this device can be deleted — including apps that aren’t in any rule. This setting can’t be turned off until the block ends."
+          }
+        }
+      }
+    },
+    "settings.uninstallProtectionWarningTitle" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Block All App Deletions?"
           }
         }
       }

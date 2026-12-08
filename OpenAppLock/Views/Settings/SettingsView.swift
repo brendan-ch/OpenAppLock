@@ -7,6 +7,15 @@ import SwiftData
 import SwiftUI
 
 /// The Settings tab: device-level protection and app-list management.
+///
+/// Enabling Uninstall Protection for the first time presents a one-time
+/// warning alert: the protection denies deletion of ALL apps while a
+/// Lock While Blocking rule is blocking — not just the selected ones — and
+/// can't be turned off until the block ends. Confirming turns the setting
+/// on and acknowledges the warning (persisted via
+/// `AppSettingsStore.uninstallProtectionWarningAcknowledged`); canceling
+/// leaves it off and re-shows the alert on the next enable attempt. Later
+/// off→on round-trips enable directly with no alert.
 struct SettingsView: View {
     @Environment(RuleEnforcer.self) private var enforcer
     @Environment(AppSettingsStore.self) private var settings
@@ -15,6 +24,10 @@ struct SettingsView: View {
     /// Local mirror of the persisted setting; the explicit binding below writes
     /// it through to the store and re-enforces in one step.
     @State private var uninstallProtectionOn = false
+
+    /// Presents the one-time Uninstall Protection warning alert. Set by the
+    /// binding below when the setting is enabled while still unacknowledged.
+    @State private var showUninstallWarning = false
 
     /// UI-test only: the destination of the most recent link tap, captured by
     /// the `openURL` interceptor so a test can assert it (see `linkSection`).
@@ -117,6 +130,19 @@ struct SettingsView: View {
 
             }
             .navigationTitle(CopyKey.settingsNavigationTitle.resource)
+            .alert(
+                Text(CopyKey.settingsUninstallProtectionWarningTitle.resource),
+                isPresented: $showUninstallWarning
+            ) {
+                Button(CopyKey.settingsUninstallProtectionWarningConfirmAction.resource) {
+                    commitUninstallProtection(true)
+                }
+                .accessibilityIdentifier("uninstallProtectionWarningConfirmButton")
+                Button(CopyKey.settingsUninstallProtectionWarningCancelAction.resource, role: .cancel) {}
+                .accessibilityIdentifier("uninstallProtectionWarningCancelButton")
+            } message: {
+                Text(CopyKey.settingsUninstallProtectionWarningMessage.string)
+            }
             .captureLinkTaps(when: launch.isUITesting) { lastOpenedLink = $0 }
         }
         .onAppear {
@@ -153,6 +179,9 @@ struct SettingsView: View {
 
     /// Drives the toggle's visual state from `@State` while persisting and
     /// re-enforcing on every change — so protection engages/lifts immediately.
+    /// The first-ever enable doesn't write: it presents the one-time warning
+    /// alert, and only its confirmation (or a later, acknowledged enable)
+    /// reaches `commitUninstallProtection`.
     private var uninstallProtectionBinding: Binding<Bool> {
         Binding(
             get: { uninstallProtectionOn },
@@ -160,11 +189,22 @@ struct SettingsView: View {
                 // Defense in depth: the locked row shows no toggle, but never
                 // let a write through while a hard block is in force.
                 guard !isUninstallProtectionLocked else { return }
-                uninstallProtectionOn = newValue
-                settings.uninstallProtectionEnabled = newValue
-                Task { await enforcer.refresh(rules: rules) }
+                if newValue && !settings.uninstallProtectionWarningAcknowledged {
+                    showUninstallWarning = true
+                    return
+                }
+                commitUninstallProtection(newValue)
             }
         )
+    }
+
+    /// Persists the opt-in, re-enforces immediately, and — on enable —
+    /// acknowledges the one-time warning so later enables skip the alert.
+    private func commitUninstallProtection(_ newValue: Bool) {
+        uninstallProtectionOn = newValue
+        settings.uninstallProtectionEnabled = newValue
+        if newValue { settings.uninstallProtectionWarningAcknowledged = true }
+        Task { await enforcer.refresh(rules: rules) }
     }
 }
 

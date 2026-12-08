@@ -24,6 +24,12 @@ final class AppSettingsStore: AppSettingsReading {
     /// extensions read and write the same defaults entry.
     static let uninstallProtectionKey = AppGroup.uninstallProtectionKey
 
+    /// Whether the user has confirmed the one-time warning alert shown on the
+    /// first Uninstall Protection enable. App-only UI state (the extensions
+    /// never read it), so unlike the opt-in its key lives here rather than in
+    /// the shared `AppGroup`.
+    static let uninstallProtectionWarningKey = "uninstallProtectionWarningAcknowledged"
+
     /// Raw opt-in toggles for the two notification types. The effective gates
     /// (these ANDed with notification authorization) live in
     /// ``NotificationPreferences``; these are just the user's stored preference,
@@ -36,6 +42,14 @@ final class AppSettingsStore: AppSettingsReading {
     var uninstallProtectionEnabled: Bool {
         didSet {
             defaults.set(uninstallProtectionEnabled, forKey: Self.uninstallProtectionKey)
+        }
+    }
+
+    /// Set once the user confirms the first-time Uninstall Protection warning,
+    /// so later off→on round-trips enable directly without re-showing the alert.
+    var uninstallProtectionWarningAcknowledged: Bool {
+        didSet {
+            defaults.set(uninstallProtectionWarningAcknowledged, forKey: Self.uninstallProtectionWarningKey)
         }
     }
 
@@ -57,6 +71,7 @@ final class AppSettingsStore: AppSettingsReading {
         self.defaults = defaults
         // Property observers don't fire during init, so these loads don't write back.
         self.uninstallProtectionEnabled = defaults.bool(forKey: Self.uninstallProtectionKey)
+        self.uninstallProtectionWarningAcknowledged = defaults.bool(forKey: Self.uninstallProtectionWarningKey)
         self.notifyScheduleStartEnabled = defaults.bool(forKey: Self.notifyScheduleStartKey)
         self.notifyTimeLimitEndingEnabled = defaults.bool(forKey: Self.notifyTimeLimitEndingKey)
     }
@@ -65,6 +80,7 @@ final class AppSettingsStore: AppSettingsReading {
     /// app-group suite is not wiped between runs the way the SwiftData store is.
     static func resetForTesting(defaults: UserDefaults = AppGroup.defaults) {
         defaults.removeObject(forKey: uninstallProtectionKey)
+        defaults.removeObject(forKey: uninstallProtectionWarningKey)
         defaults.removeObject(forKey: notifyScheduleStartKey)
         defaults.removeObject(forKey: notifyTimeLimitEndingKey)
         defaults.removeObject(forKey: AppGroup.notificationsAuthorizedKey)
